@@ -1,16 +1,46 @@
-# Selecting models across an unknown environment
+# Choosing the right model for each region of an unknown environment
 
-This example shows how to use `DataDrivenAcoustics` when almost nothing is
-known about the environment: not the sound-speed profile, not the seabed, not
-the source level. From complex-field measurements in one 2 km patch of a 20 km
-waveguide, it
+The package has four propagation models, and each is accurate in a different
+part of the sea. This example **chooses which model to use at which range**,
+automatically, when almost nothing is known about the environment: not the
+sound-speed profile, not the seabed, not the source level. The choice is made
+from the physics of the environment, learned from measurements in one 2 km
+patch of a 20 km waveguide.
 
-1. learns the environment once, with `WavenumberIntegrationNN_2D` (WI);
-2. calculates from the learned environment which model is valid in which range
-   region;
-3. builds every model in the package from that environment, without further
-   training, and stitches the selected ones into a single field over the full
-   20 km.
+## How the model is chosen
+
+From the measurements, WI learns the environment once. Three quantities of
+that environment then decide the model for each range region:
+
+- the **near-field range** r_n ≈ 3D, within which leaky modes and the
+  near-field continuum still matter;
+- the **number of trapped modes** M;
+- the **critical angle** θ_c, the steepest angle at which energy stays trapped.
+
+| Region | Model | When |
+|---|---|---|
+| r < r_n | WI | Always: only WI computes the near field |
+| Where the measurements are (±1 dB of spreading) | RBNN | Many modes (M > 60): the field there is a sum of plane waves, fitted directly to the data, and WI becomes expensive |
+| Up to the end of WI's grid | WI | Otherwise: WI is exact and already computed there |
+| Everywhere else | WI | θ_c > 60°: too steep for PE |
+| Everywhere else | MBNN | θ_c ≤ 60° and few modes (M ≤ 20) |
+| Everywhere else | PE | θ_c ≤ 60° and M > 20 |
+
+The selected models are stitched into a single field, with a 200 m crossfade
+at each boundary. Which models appear depends on the world: at `f = 100.0`,
+seed 7 gives WI then PE; `f = 50.0` gives few enough modes for MBNN; and at
+higher frequencies (`f = 300.0`, slower to train) RBNN takes over around the
+measurements.
+
+## How the example runs
+
+1. WI, the only model that is trained, learns the environment from the
+   measurements.
+2. θ_c, M and the mode wavenumbers are calculated from the learned
+   environment, and the rules above assign a model to each region.
+3. Every model is built from the learned environment, without further
+   training. The selected ones are stitched; the others are built only so the
+   accuracy section can show how they would have done.
 
 To check the result, the ground truth is a **randomly generated environment**:
 a random water depth, sound-speed profile and seabed, drawn from a seed. The
@@ -210,32 +240,46 @@ println("trapped modes M ≈ $(round(Int, M)) ($(length(kr_modes)) kernel peaks)
 
 For seed 7 at 100 Hz: about 26 trapped modes and θ_c ≈ 44°.
 
-## 7. Assign a model to each region
+## 7. Choose a model for each region
 
-WI is exact for a range-independent environment, and its grid already reaches
-`rmax_train`, so it is used as far as that. Beyond it, the rules are:
-
-| Condition | Model beyond the WI range |
-|---|---|
-| θ_c > 60° | WI (the four-term Padé march is not accurate at such steep angles) |
-| θ_c ≤ 60° and M ≤ 20 | MBNN (a few modes describe the field) |
-| θ_c ≤ 60° and M > 20 | PE |
-
-The two regions are blended with a 200 m linear crossfade at the boundary:
+This applies the rules from the top of the page to the quantities calculated
+in step 6:
 
 ```julia
-θ_PE, M_mode, fade = 60.0, 20, 200.0
+θ_PE, M_mode, M_ray, fade = 60.0, 20, 60, 200.0
+rn = 3D
 far = θc > θ_PE ? :WI : (M <= M_mode ? :MBNN : :PE)
-r_wi = rmax_train - fade
-regions = [(0.0, r_wi, :WI), (r_wi, RMAX, far)]
-println("WI up to $(r_wi) m, $(far) beyond (M = $(round(Int, M)), θc = $(round(θc; digits=1))°)")
+if M > M_ray && far == :PE
+  # many modes: WI only in the near field, RBNN where the measurements are, PE elsewhere
+  a, b = max(rn, window[1] / 1.12), min(RMAX, window[2] * 1.12)
+  regions = [(0.0, rn, :WI), (rn, a, :PE), (a, b, :RBNN), (b, RMAX, :PE)]
+else
+  # WI as far as its grid already reaches, then the far-field model
+  r_wi = rmax_train - fade
+  regions = [(0.0, r_wi, :WI), (r_wi, RMAX, far)]
+end
+filter!(r -> r[2] - r[1] > 1.0, regions)
+println("M = $(round(Int, M)), θc = $(round(θc; digits=1))°")
+for (lo, hi, name) ∈ regions
+  println("  $(lo)–$(hi) m: $(name)")
+end
 ```
 
-For seed 7 this gives WI up to 7375 m and PE beyond.
+For seed 7 at 100 Hz the choice works out as follows:
 
-## 8. Build every model from the learned environment
+| Check | Value | Outcome |
+|---|---|---|
+| M > 60? | M ≈ 26 | No, so RBNN is not used; WI covers up to the end of its grid, 7375 m |
+| θ_c > 60°? | θ_c ≈ 44° | No, so PE is accurate enough beyond the WI range |
+| M ≤ 20? | M ≈ 26 | No, too many modes for MBNN |
 
-None of these models is trained by gradient descent.
+So the field is WI up to 7375 m and PE from there to 20 km.
+
+## 8. Build the models from the learned environment
+
+None of these models is trained by gradient descent. All four are built so
+step 11 can compare them; only the ones chosen in step 7 go into the stitched
+field.
 
 **PE** uses the same parameters as WI, so the environment is copied across as
 it is. A finer depth step and a reference sound speed equal to the mean of the
@@ -336,7 +380,7 @@ p_alone = Dict(name => ComplexF64.(acoustic_field(models[name], tx, grid)) for n
 
 The stitched field against the ground truth over the full waveguide. The dots
 are the measurements (black for training, white for held-out), and the dashed
-red line is the WI → PE boundary:
+red lines are the boundaries between the chosen models:
 
 ```julia
 tl(p) = -20 .* log10.(abs.(p) .+ 1e-30)
