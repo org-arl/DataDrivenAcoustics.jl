@@ -172,6 +172,8 @@ function (l::WavenumberIntegrationNN_2D)(inp::AbstractMatrix, ps, st::NamedTuple
   r = @view inp[1, :]
   z = @view inp[2, :]
   all(z .<= 0) || error("depths must satisfy z ≤ 0 (negative below the surface)")
+  all(z .>= -l.D) || error("receivers must lie in the water column (−D ≤ z ≤ 0)")
+  _check_frequency(l, @view inp[3, :])
   _check_frequency(l, @view inp[3, :])
   # the kernel depends only on the environment, so it is computed once and
   # shared by every chunk of receivers
