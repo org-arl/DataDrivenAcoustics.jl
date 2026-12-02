@@ -5,23 +5,31 @@ authors = ["Mandar Chitre <mandar@nus.edu.sg> and Li Kexin <kexin@nus.edu.sg>"]
 
 [deps]
 ComponentArrays = "b0b7db55-cfe3-40fc-9ded-d10e2dbeff66"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 Lux = "b2108857-7c20-44ae-9111-449ecde12c47"
 Optimization = "7f7a1694-90dd-40f0-9382-eb1efda571ba"
 OptimizationOptimJL = "36348300-93cb-4f02-beb5-3c3902f8871e"
 OptimizationOptimisers = "42dfb2eb-d2b4-4451-abcd-913932933ac1"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 UnderwaterAcoustics = "0efb1f7a-1ce7-46d2-9f48-546a4c8fbb99"
+ChainRules = "082447d4-558c-5d27-93f4-14fc19e9eca2"
+ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
 
 [compat]
 ComponentArrays = "0.15"
+ForwardDiff = "0.10, 1"
 Lux = "1"
 Optimization = "5"
 OptimizationOptimJL = "0.4"
 OptimizationOptimisers = "0.3"
 ReverseDiff = "1"
+SpecialFunctions = "2"
 UnderwaterAcoustics = "0.7"
 julia = "1.11"
+ChainRulesCore = "1"
+ChainRules = "1"
 
 [extras]
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
