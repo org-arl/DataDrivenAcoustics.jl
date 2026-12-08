@@ -78,6 +78,6 @@ the solution.
 """
 function TransmissionLossMSE(pm::DataDrivenPropagationModel, tx::AbstractAcousticSource, rxs::AbstractArray{<:AbstractAcousticReceiver}, data; sparsity=10f0)
   let tx = tx, rxs = rxs, data = data, sparsity = sparsity
-    (ps, _) -> sum(abs2, transmission_loss(pm(ps), tx, rxs) - data) + sparsity * sum(abs, ps.A)
+    (ps, _) -> sum(abs2.(transmission_loss(pm(ps), tx, rxs) - data)) + sparsity * sum(abs, ps.A)
   end
 end
