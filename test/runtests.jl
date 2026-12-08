@@ -20,3 +20,12 @@ DataDrivenAcoustics.fit!(pm, loss; optimizer=Adam(5e-6), minloss=100, maxiters=5
 DataDrivenAcoustics.fit!(pm, loss; optimizer=BFGS(), maxiters=200)
 
 @test loss(pm.params, nothing) < 5
+
+# a single ray traveling along +x has a phase of -kx
+pm = DataDrivenPropagationModel(RayBasisNN_2D(1); soundspeed=1500.0)
+params = copy(pm.params)
+params.A .= 1
+params.ϕ .= 0
+params.θ .= 0
+x = acoustic_field(pm(params), AcousticSource(nothing, 250), AcousticReceiver(10.0, -5.0))
+@test x ≈ cis(-2π * 250 / 1500 * 10) atol=1e-3
