@@ -1,6 +1,6 @@
 name = "DataDrivenAcoustics"
 uuid = "b376a22e-6432-4b80-a794-261b95783a4a"
-version = "0.3.0"
+version = "0.4.0"
 authors = ["Mandar Chitre <mandar@nus.edu.sg> and Li Kexin <kexin@nus.edu.sg>"]
 
 [deps]
@@ -20,7 +20,7 @@ Optimization = "5"
 OptimizationOptimJL = "0.4"
 OptimizationOptimisers = "0.3"
 ReverseDiff = "1"
-UnderwaterAcoustics = "0.7"
+UnderwaterAcoustics = "0.10"
 julia = "1.11"
 
 [extras]
