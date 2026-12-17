@@ -1,14 +1,10 @@
 using UnderwaterAcoustics
 import UnderwaterAcoustics: AbstractPropagationModel, AbstractAcousticSource, AbstractAcousticReceiver, ModeArrival
 import ComponentArrays: ComponentArray
-import Optimization: OptimizationFunction, OptimizationProblem, solve, AutoReverseDiff, AutoForwardDiff
+import Optimization: OptimizationFunction, OptimizationProblem, solve, AutoReverseDiff
 import OptimizationOptimisers: Adam
 import OptimizationOptimJL: BFGS, LBFGS
-# AD backends for fit!: ReverseDiff by default, ForwardDiff for the
-# environment layers (WavenumberIntegrationNN_2D, ParabolicEquationNN_2D)
 import ReverseDiff
-import ForwardDiff
-import SpecialFunctions: besselh
 import Random
 # ReverseDiff rules that some dependencies register (e.g. for sum(abs2, x))
 # forward to ChainRules rrules, so ChainRules must be loaded for them to work
@@ -148,9 +144,6 @@ const _LOGIT_MARGIN = 1f-4
 
 logit(p) = log(p / (1 - p))
 
-# unconstrained parameter that sigmoid maps back to x in (lo, hi)
-_bounded_logit(x, lo, hi) = logit(clamp((x - lo) / (hi - lo), _LOGIT_MARGIN, 1 - _LOGIT_MARGIN))
-
 # one-input, one-hidden-layer ReLU sound-speed network (SSNN) evaluated at
 # normalised depths x ∈ [-1, 1], bounded to (cmin, cmax)
 function _ssnn_sound_speed(ssp, x, cmin, cmax)
@@ -171,25 +164,3 @@ function _check_frequency(l, k)
   end
   nothing
 end
-
-# Layers that learn a water sound-speed profile and a fluid seabed. Their
-# forward passes update arrays in place, so fit! trains them with forward-mode AD.
-abstract type _EnvironmentLayer <: LuxCore.AbstractLuxLayer end
-
-_default_adtype(::_EnvironmentLayer) = AutoForwardDiff()
-
-"""
-    seabed_parameters(l, ps)
-
-Return the seabed learned by a [`WavenumberIntegrationNN_2D`](@ref) or
-[`ParabolicEquationNN_2D`](@ref) layer `l` with parameters `ps`, as
-`(c = …, ρ = …, α = …)`: sound speed (m/s), seabed/water density ratio and
-attenuation (dB/λ).
-"""
-function seabed_parameters(l::_EnvironmentLayer, ps)
-  (c = l.cb_lo + (l.cb_hi - l.cb_lo) * sigmoid(ps.seabed.qc),
-   ρ = l.ρ_lo + (l.ρ_hi - l.ρ_lo) * sigmoid(ps.seabed.qρ),
-   α = l.att_hi * sigmoid(ps.seabed.qα))
-end
-
-export seabed_parameters
