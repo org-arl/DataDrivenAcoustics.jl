@@ -9,7 +9,6 @@ import Random
 # ReverseDiff rules that some dependencies register (e.g. for sum(abs2, x))
 # forward to ChainRules rrules, so ChainRules must be loaded for them to work
 import ChainRules
-import ChainRulesCore
 import Lux
 import Lux: LuxCore, sigmoid
 
@@ -44,8 +43,7 @@ function UnderwaterAcoustics.acoustic_field(pm::DataDrivenPropagationModel, tx::
   f = frequency(tx)
   p = location(rx)
   k = 2f0 * π * f / pm.c
-  # receiver positions are data, not parameters, so the input carries no gradient
-  inp = ChainRulesCore.ignore_derivatives(() -> Float32[p.x; p.z; k;;])
+  inp = Float32[p.x; p.z; k;;]
   out = Lux.LuxCore.stateless_apply(pm.model, inp, pm.params)
   complex(out[1], out[2])
 end
@@ -54,8 +52,7 @@ function UnderwaterAcoustics.acoustic_field(pm::DataDrivenPropagationModel, tx::
   f = frequency(tx)
   p = vec(location.(rxs))
   k = 2f0 * π * f / pm.c
-  # receiver positions are data, not parameters, so the input carries no gradient
-  inp = ChainRulesCore.ignore_derivatives(() -> Float32[getfield.(p, :x) getfield.(p, :z) fill(k, length(p))])
+  inp = Float32[getfield.(p, :x) getfield.(p, :z) fill(k, length(p))]
   out = Lux.LuxCore.stateless_apply(pm.model, inp', pm.params)
   reshape(complex.(out[1,:], out[2,:]), size(rxs))
 end
