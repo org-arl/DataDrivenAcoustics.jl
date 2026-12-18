@@ -1,3 +1,5 @@
+import UnderwaterAcoustics: ModeArrival
+
 # Added under the square root for the vertical wavenumber and its evanescent
 # counterpart, so the derivative stays finite at a turning point where
 # s = k² - kᵣ² passes through zero.
@@ -143,7 +145,7 @@ function (l::ModalBasisNN_2D)(inp::AbstractMatrix, ps, st::NamedTuple)
   d = -z
   _check_frequency(l, @view inp[3, :])
   r_safe = max.(r, _RANGE_FLOOR)
-  kr = l.klo .+ (l.khi - l.klo) .* sigmoid.(ps.qkr)
+  kr = _kr(l, ps)
   k = _kgrid(l, ps)
   s = k .^ 2 .- reshape(kr .^ 2, 1, :)
   kz = sqrt.(max.(s, 0f0) .+ _TURNING_POINT_EPS)
@@ -167,6 +169,21 @@ function (l::ModalBasisNN_2D)(inp::AbstractMatrix, ps, st::NamedTuple)
   yre = sum((Dre .* cosρ .- Dim .* sinρ) .* range_scale; dims=2)
   yim = sum((Dre .* sinρ .+ Dim .* cosρ) .* range_scale; dims=2)
   vcat(reshape(yre, 1, :), reshape(yim, 1, :)), st
+end
+
+"""
+    arrivals(pm::DataDrivenPropagationModel{<:ModalBasisNN_2D}, tx, rx)
+
+Return the learned modes of a modal model `pm` as a vector of `ModeArrival`s.
+Only `m` (mode number), `kᵣ` (horizontal wavenumber) and `vₚ` (phase velocity,
+ω/kᵣ) are populated. `ψ` (mode function) is `missing`, since the model does not
+expose a normalised depth eigenfunction. `v` (group velocity) is `missing`,
+since it needs dω/dkᵣ, which a model trained at a single frequency cannot give.
+"""
+function UnderwaterAcoustics.arrivals(pm::DataDrivenPropagationModel{<:ModalBasisNN_2D}, tx::AbstractAcousticSource, rx::AbstractAcousticReceiver)
+  l = pm.model
+  kr = _kr(l, pm.params)
+  [ModeArrival(m, kr[m], missing, missing, l.ω / kr[m]) for m in eachindex(kr)]
 end
 
 """
@@ -197,6 +214,9 @@ function _depth_interp_weights(l::ModalBasisNN_2D, d)
   w = x .- Float32.(i0)
   i0, w
 end
+
+# learned horizontal wavenumbers, bounded to (klo, khi)
+_kr(l::ModalBasisNN_2D, ps) = l.klo .+ (l.khi - l.klo) .* sigmoid.(ps.qkr)
 
 # cumulative trapezoidal integration along dims=1
 _cumtrapz(dz::Float32, y::AbstractMatrix) =
