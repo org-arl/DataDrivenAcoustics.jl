@@ -6,9 +6,6 @@ import OptimizationOptimisers: Adam
 import OptimizationOptimJL: BFGS, LBFGS
 import ReverseDiff
 import Random
-# ReverseDiff rules that some dependencies register (e.g. for sum(abs2, x))
-# forward to ChainRules rrules, so ChainRules must be loaded for them to work
-import ChainRules
 import Lux
 import Lux: LuxCore, sigmoid
 
@@ -105,7 +102,7 @@ coefficients; models without them are not regularized.
 """
 function ComplexAmplitudeMSE(pm::DataDrivenPropagationModel, tx::AbstractAcousticSource, rxs::AbstractArray{<:AbstractAcousticReceiver}, data; sparsity=1f-6)
   let pm = pm, tx = tx, rxs = rxs, data = data, sparsity = sparsity
-    (ps, _) -> sum(abs2, vec(acoustic_field(pm(ps), tx, rxs)) - data) +
+    (ps, _) -> sum(abs2.(vec(acoustic_field(pm(ps), tx, rxs)) - data)) +
                sparsity * _sparsity_penalty(pm.model, ps)
   end
 end
