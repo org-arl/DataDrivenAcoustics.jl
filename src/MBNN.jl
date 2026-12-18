@@ -186,24 +186,6 @@ function UnderwaterAcoustics.arrivals(pm::DataDrivenPropagationModel{<:ModalBasi
   [ModeArrival(m, kr[m], missing, missing, l.ω / kr[m]) for m in eachindex(kr)]
 end
 
-"""
-    depth_interpolation_matrix(l::ModalBasisNN_2D, depths)
-
-Return a length(depths) × ngrid linear interpolation matrix that evaluates
-functions on the model depth grid at arbitrary depths (e.g. SSP anchors).
-"""
-function depth_interpolation_matrix(l::ModalBasisNN_2D, depths)
-  i0, w = _depth_interp_weights(l, Float32.(collect(depths)))
-  W = zeros(Float32, length(w), length(l.ζ))
-  for row in eachindex(w)
-    W[row, i0[row] + 1] = 1f0 - w[row]
-    W[row, i0[row] + 2] = w[row]
-  end
-  W
-end
-
-export depth_interpolation_matrix
-
 ## private methods
 
 # lower grid index (0-based) and weight for linear interpolation at depths d ≥ 0
