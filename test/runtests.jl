@@ -167,3 +167,8 @@ end
   @test size(wavenumber_kernel(model, DataDrivenPropagationModel(model).params)) ==
         (length(model.zgrid), length(model.kr))
 end
+
+@testset "Parabolic equation models" begin
+  model = ParabolicEquationNN_2D(D_env, f_env, zs_env)
+  test_environment_model(model, .-model.zn[1:model.iD])
+end
