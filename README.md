@@ -159,18 +159,18 @@ Unlike the ray model, the modal parameters are physically meaningful, so the tra
 ```julia
 julia> modes = arrivals(pm, tx, rxs[1])   # ModeArrival per mode: m, kᵣ, vₚ = ω/kᵣ
 12-element Vector{ModeArrival}:
- mode 1:  kᵣ = 0.418527 rad/m, vₚ = 1501.26 m/s
- mode 2:  kᵣ = 0.417767 rad/m, vₚ = 1503.99 m/s
- mode 3:  kᵣ = 0.416894 rad/m, vₚ = 1507.14 m/s
- mode 4:  kᵣ = 0.414813 rad/m, vₚ = 1514.70 m/s
- mode 5:  kᵣ = 0.412647 rad/m, vₚ = 1522.65 m/s
- mode 6:  kᵣ = 0.409930 rad/m, vₚ = 1532.74 m/s
- mode 7:  kᵣ = 0.404691 rad/m, vₚ = 1552.59 m/s
- mode 8:  kᵣ = 0.401349 rad/m, vₚ = 1565.51 m/s
- mode 9:  kᵣ = 0.397844 rad/m, vₚ = 1579.31 m/s
- mode 10: kᵣ = 0.391702 rad/m, vₚ = 1604.07 m/s
- mode 11: kᵣ = 0.385701 rad/m, vₚ = 1629.03 m/s
- mode 12: kᵣ = 0.379055 rad/m, vₚ = 1657.59 m/s
+ mode 1:  kᵣ = 0.41864 + 0.0im rad/m, vₚ = 1500.86 m/s
+ mode 2:  kᵣ = 0.417227 + 0.0im rad/m, vₚ = 1505.94 m/s
+ mode 3:  kᵣ = 0.416555 + 0.0im rad/m, vₚ = 1508.37 m/s
+ mode 4:  kᵣ = 0.414513 + 0.0im rad/m, vₚ = 1515.80 m/s
+ mode 5:  kᵣ = 0.412938 + 0.0im rad/m, vₚ = 1521.58 m/s
+ mode 6:  kᵣ = 0.40918 + 0.0im rad/m, vₚ = 1535.56 m/s
+ mode 7:  kᵣ = 0.40554 + 0.0im rad/m, vₚ = 1549.34 m/s
+ mode 8:  kᵣ = 0.40193 + 0.0im rad/m, vₚ = 1563.26 m/s
+ mode 9:  kᵣ = 0.397208 + 0.0im rad/m, vₚ = 1581.84 m/s
+ mode 10: kᵣ = 0.391107 + 0.0im rad/m, vₚ = 1606.51 m/s
+ mode 11: kᵣ = 0.384128 + 0.0im rad/m, vₚ = 1635.70 m/s
+ mode 12: kᵣ = 0.37883 + 0.0im rad/m, vₚ = 1658.58 m/s
 ```
 
 For a complete example of joint field prediction and sound-speed inversion, see [`examples/`](examples/).
