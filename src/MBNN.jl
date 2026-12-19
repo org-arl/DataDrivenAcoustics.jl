@@ -163,7 +163,8 @@ function (l::ModalBasisNN_2D)(inp::AbstractMatrix, ps, st::NamedTuple)
   i0, w = _depth_interp_weights(l, d)
   Dre = (1f0 .- w) .* ψre[i0 .+ 1, :] .+ w .* ψre[i0 .+ 2, :]
   Dim = (1f0 .- w) .* ψim[i0 .+ 1, :] .+ w .* ψim[i0 .+ 2, :]
-  range_phase = (r_safe .- l.rref) .* reshape(kr, 1, :)
+  # exp(+iωt) time convention, as in UnderwaterAcoustics: phase falls as -kᵣr
+  range_phase = .-(r_safe .- l.rref) .* reshape(kr, 1, :)
   range_scale = 1f0 ./ sqrt.(r_safe .* reshape(kr, 1, :))
   cosρ, sinρ = cos.(range_phase), sin.(range_phase)
   yre = sum((Dre .* cosρ .- Dim .* sinρ) .* range_scale; dims=2)

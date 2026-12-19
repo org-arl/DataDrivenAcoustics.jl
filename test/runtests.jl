@@ -104,4 +104,12 @@ x = acoustic_field(pm(params), AcousticSource(nothing, 250), AcousticReceiver(10
   @test all(model.cmin .< c_trained .< model.cmax)
   @test maximum(c_trained) - minimum(c_trained) < 100f0
 
+  # the field follows the exp(+iωt) convention, so a single mode's phase falls as -kᵣr
+  m1 = ModalBasisNN_2D(D, freq; nmodes=1, nhidden=4, rref=675.0)
+  pm_1 = DataDrivenPropagationModel(m1; rng=StableRNG(1))
+  kr1 = arrivals(pm_1, tx, rxs[1])[1].kᵣ
+  p_a = acoustic_field(pm_1, tx, AcousticReceiver(675.0, -12.0))
+  p_b = acoustic_field(pm_1, tx, AcousticReceiver(676.0, -12.0))
+  @test angle(p_b / p_a) ≈ -kr1 atol=1e-3
+
 end
