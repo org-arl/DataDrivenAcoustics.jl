@@ -111,7 +111,7 @@ println("water depth $(D) m, source at $(-zs) m, $(f) Hz")
 ```
 
 For seed 7 this gives a 285 m waveguide with the source at 106 m. The
-sound-speed profile and seabed stay hidden until step 9.
+sound-speed profile and seabed stay hidden until step 10.
 
 ## 4. Ground truth and measurements
 
@@ -144,9 +144,10 @@ the measurements, which keeps every training step cheap.
 
 The loss is a relative complex-field misfit. The source level and phase are a
 single complex number that enters the field linearly, so it is solved exactly
-by least squares on every evaluation rather than trained. The time convention
-is unknown, so both are tried, and a coarse scan over the seabed sound speed
-picks the starting point, since the misfit has local minima there:
+by least squares on every evaluation rather than trained. WI follows the
+e^{+iωt} convention of UnderwaterAcoustics, so Kraken's data are used directly.
+A coarse scan over the seabed sound speed picks the starting point, since the
+misfit has local minima there:
 
 ```julia
 rmax_train = window[2] + 1000.0
@@ -159,8 +160,7 @@ misfit(pm, y) = (ps, _) -> begin
   p = acoustic_field(pm(ps), tx, rxs[itrain])
   sum(abs2, best_source_factor(p, y[itrain]) .* p .- y[itrain]) / sum(abs2, y[itrain])
 end
-flip = misfit(pm_wi, conj.(data))(pm_wi.params, nothing) < misfit(pm_wi, data)(pm_wi.params, nothing)
-y = flip ? conj.(data) : data
+y = data
 loss = misfit(pm_wi, y)
 
 seabed_logit(cb) = log((cb - model_wi.cb_lo) / (model_wi.cb_hi - cb))
@@ -323,14 +323,16 @@ end
 ```
 
 **RBNN** represents each mode as an up-going and a down-going plane wave at
-grazing angle arccos(kᵣ/k), with complex amplitudes fitted by least squares:
+grazing angle arccos(kᵣ/k), with complex amplitudes fitted by least squares.
+Like every model in the package, each plane wave's phase falls along its
+direction of travel:
 
 ```julia
 angs = vcat(acos.(min.(kr_modes ./ khi_t, 1.0)), -acos.(min.(kr_modes ./ khi_t, 1.0)))
 pm_rb = DataDrivenPropagationModel(RayBasisNN_2D(length(angs)); rng=StableRNG(42),
                                    soundspeed=minimum(c));
 kw = 2π * f / Float64(pm_rb.c)
-Φ = [exp(im * kw * (cos(θ) * location(r).x + sin(θ) * location(r).z)) for r ∈ rxs[itrain], θ ∈ angs]
+Φ = [exp(-im * kw * (cos(θ) * location(r).x + sin(θ) * location(r).z)) for r ∈ rxs[itrain], θ ∈ angs]
 av = Φ \ y[itrain]
 pm_rb.params.A .= Float32.(abs.(av))
 pm_rb.params.ϕ .= Float32.(angle.(av) ./ 2π)
@@ -379,8 +381,9 @@ p_alone = Dict(name => ComplexF64.(acoustic_field(models[name], tx, grid)) for n
 ```
 
 The stitched field against the ground truth over the full waveguide. The dots
-are the measurements (black for training, white for held-out), and the dashed
-red lines are the boundaries between the chosen models:
+are the measurements (black for training, white for held-out), the dashed
+red lines are the boundaries between the chosen models, and each region of the
+stitched field is labelled with the model used there:
 
 ```julia
 tl(p) = -20 .* log10.(abs.(p) .+ 1e-30)
@@ -395,9 +398,15 @@ function mark!(p)
   end
   p
 end
+function label_regions!(p)
+  for (lo, hi, name) ∈ regions
+    annotate!(p, (lo + hi) / 2, -0.08D, text(string(name), :white, 12, :bold))
+  end
+  p
+end
 regions_title = join(["$(name) $(Int(lo))–$(Int(hi)) m" for (lo, hi, name) ∈ regions], ", ")
 g_true = mark!(plot(grid, tl(p_true); clim=(50, 100), title="Ground truth (seed $(seed), $(Int(f)) Hz)"))
-g_st = mark!(plot(grid, tl(p_st); clim=(50, 100), title="Stitched: $(regions_title)"))
+g_st = label_regions!(mark!(plot(grid, tl(p_st); clim=(50, 100), title="Stitched: $(regions_title)")))
 plot(g_true, g_st; layout=(2, 1), size=(1300, 800), margin=5Plots.mm)
 ```
 
