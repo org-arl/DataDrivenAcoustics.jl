@@ -28,9 +28,10 @@ solution φ₂ joined at the source by their Wronskian 𝒲,
 
     g(kᵣ, z) = −φ₁(z<) φ₂(z>) / (2π 𝒲),
 
-and the field is the wavenumber integral along the contour kᵣ − iε,
+and the field is the complex conjugate of the wavenumber integral along the
+contour kᵣ − iε,
 
-    p(r, z) = s · ½ Σₘ g(kᵣₘ, z) H₀⁽¹⁾(kᵣₘ r) kᵣₘ Δkᵣ wₘ,
+    p(r, z) = s · conj(½ Σₘ g(kᵣₘ, z) H₀⁽¹⁾(kᵣₘ r) kᵣₘ Δkᵣ wₘ),
 
 where wₘ is a Hann taper at both ends of the grid and s is a complex source
 factor. The trainable parameters are the environment: a sound-speed network
@@ -42,8 +43,9 @@ Training notes:
   forward-mode AD (`AutoForwardDiff()`) by default; reverse-mode AD is not
   supported.
 - Kernel evaluation is threaded over kᵣ; start Julia with `-t auto`.
-- The model assumes e^{-iωt} time dependence (outgoing H₀⁽¹⁾). Data in the
-  opposite convention should be conjugated before training.
+- The kernel is computed with e^{-iωt} time dependence (outgoing H₀⁽¹⁾) and the
+  field is conjugated on output, so it follows the e^{+iωt} convention of
+  UnderwaterAcoustics and can be trained on its data directly.
 - The misfit has local minima in the seabed sound speed; scanning `cbinit`
   over a coarse range and keeping the best starting point is recommended.
 
@@ -174,13 +176,14 @@ function (l::WavenumberIntegrationNN_2D)(inp::AbstractMatrix, ps, st::NamedTuple
   all(z .<= 0) || error("depths must satisfy z ≤ 0 (negative below the surface)")
   all(z .>= -l.D) || error("receivers must lie in the water column (−D ≤ z ≤ 0)")
   _check_frequency(l, @view inp[3, :])
-  _check_frequency(l, @view inp[3, :])
   # the kernel depends only on the environment, so it is computed once and
   # shared by every chunk of receivers
   G = wavenumber_kernel(l, ps)
   p = reduce(vcat, [_wi_field_chunk(l, G, r[idx], z[idx])
                     for idx ∈ Iterators.partition(eachindex(r), _WI_CHUNK)])
-  p = complex(ps.s_re, ps.s_im) .* p
+  # computed in the e^{-iωt} convention (outgoing H₀⁽¹⁾) and conjugated, so the
+  # field follows UnderwaterAcoustics' e^{+iωt} convention (phase falls as -kᵣr)
+  p = complex(ps.s_re, ps.s_im) .* conj.(p)
   vcat(reshape(real.(p), 1, :), reshape(imag.(p), 1, :)), st
 end
 
