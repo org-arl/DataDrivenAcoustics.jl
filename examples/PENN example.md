@@ -101,16 +101,12 @@ relative_misfit(pm, y) = (ps, _) -> begin
 end
 ```
 
-The model assumes e^{-iωt} time dependence, for which H₀⁽¹⁾ is the outgoing
-wave. If the data were generated with the opposite convention, the field is
-the complex conjugate, and the conjugated data will fit much better:
+The model follows the e^{+iωt} convention of UnderwaterAcoustics, so Kraken's
+data can be used directly:
 
 ```julia
-flip = relative_misfit(pm, conj.(xfield))(pm.params, nothing) <
-       relative_misfit(pm, xfield)(pm.params, nothing)
-y = flip ? conj.(xfield) : xfield
+y = xfield
 loss = relative_misfit(pm, y)
-println("time convention: ", flip ? "conjugated" : "as is")
 ```
 
 ## 5. Warm-start the seabed
