@@ -155,7 +155,10 @@ plot(p1, p2; layout=(1,2), size=(1200,550),
 ```
 <img src="docs/images/ex2.png" width="700">
 
+Agreement is best near the measurements; further away, small errors in the learned wavenumbers accumulate as phase errors, so the interference pattern gradually drifts.
+
 Unlike the ray model, the modal parameters are physically meaningful, so the trained model also gives us the inverted sound-speed profile and the per-mode horizontal wavenumbers:
+
 ```julia
 julia> modes = arrivals(pm, tx, rxs[1])   # ModeArrival per mode: m, kᵣ, vₚ = ω/kᵣ
 12-element Vector{ModeArrival}:
