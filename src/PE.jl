@@ -15,8 +15,8 @@ Calling the layer with a 3×N input matrix of ranges (row 1), depths (row 2,
 negative below the surface) and wavenumbers (row 3) returns a 2×N matrix of
 real and imaginary acoustic pressure.
 
-The field is written as p(r, z) = s ψ(r, z) H₀⁽¹⁾(k₀r), and the envelope is
-marched out in range with Collins' split-step Padé method,
+The field is written as p(r, z) = s · conj(ψ(r, z) H₀⁽¹⁾(k₀r)), and the
+envelope is marched out in range with Collins' split-step Padé method,
 
     ∂ψ/∂r = ik₀(√(1 + X) − 1) ψ,   √(1 + X) − 1 ≈ Σⱼ aⱼ X / (1 + bⱼ X),
 
@@ -35,8 +35,9 @@ Training notes:
   number of parameters. The march also has a hand-written adjoint, registered
   as a ChainRules `rrule`, so passing `AutoZygote()` to `fit!` gives a gradient
   for about the cost of three marches regardless of the number of parameters.
-- The model assumes e^{-iωt} time dependence (outgoing H₀⁽¹⁾). Data in the
-  opposite convention should be conjugated before training.
+- The march is computed with e^{-iωt} time dependence (outgoing H₀⁽¹⁾) and the
+  field is conjugated on output, so it follows the e^{+iωt} convention of
+  UnderwaterAcoustics and can be trained on its data directly.
 - The misfit has local minima in the seabed sound speed; scanning `cbinit`
   over a coarse range and keeping the best starting point is recommended.
 
@@ -173,7 +174,9 @@ function (l::ParabolicEquationNN_2D)(inp::AbstractMatrix, ps, st::NamedTuple)
   H = ChainRulesCore.ignore_derivatives() do
     besselh.(0, 1, l.k0 .* max.(r, Float64(_RANGE_FLOOR)))
   end
-  p = complex(ps.s_re, ps.s_im) .* ψ .* H
+  # computed in the e^{-iωt} convention (outgoing H₀⁽¹⁾) and conjugated, so the
+  # field follows UnderwaterAcoustics' e^{+iωt} convention (phase falls as -k₀r)
+  p = complex(ps.s_re, ps.s_im) .* conj.(ψ .* H)
   vcat(reshape(real.(p), 1, :), reshape(imag.(p), 1, :)), st
 end
 
