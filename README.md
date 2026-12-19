@@ -236,7 +236,7 @@ The model is able to extrapolate well beyond the area where measurements were ma
 ```julia
 seabed_parameters(pm.model, pm.params)    # (c = …, ρ = …, α = …)
 ```
-For this dataset the recovered seabed is close to the true values of c = 1650 m/s, ρ = 1.8 and α = 0. The inverted water sound-speed profile is available from `sound_speed_grid(pm.model, pm.params)`.
+For this dataset the recovered seabed sound speed and density ratio closely match the true values (≈ 1650.7 m/s vs 1650 m/s, and ≈ 1.80 vs 1.8). The attenuation is not well constrained by data at these ranges and stays near its initial value (≈ 0.10 vs 0), since it mainly affects how the field decays over longer ranges. The inverted water sound-speed profile is available from `sound_speed_grid(pm.model, pm.params)`.
 
 ### Parabolic equation models
 
@@ -295,7 +295,7 @@ The model is able to extrapolate well beyond the area where measurements were ma
 ```julia
 seabed_parameters(pm.model, pm.params)    # (c = …, ρ = …, α = …)
 ```
-For this dataset the recovered seabed is close to the true values of c = 1650 m/s, ρ = 1.8 and α = 0. The inverted water sound-speed profile is available from `sound_speed_grid(pm.model, pm.params)`.
+For this dataset the recovered seabed sound speed is close to the true 1650 m/s (≈ 1646 m/s). The density ratio and attenuation are less well constrained by data at these ranges (≈ 1.58 vs 1.8, and ≈ 0.10 vs 0), since they mainly affect how the field decays over longer ranges. The inverted water sound-speed profile is available from `sound_speed_grid(pm.model, pm.params)`.
 
 ## Publications
 ### Primary papers
