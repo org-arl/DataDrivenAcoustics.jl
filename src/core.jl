@@ -5,11 +5,14 @@ import Optimization: OptimizationFunction, OptimizationProblem, solve, AutoRever
 import OptimizationOptimisers: Adam
 import OptimizationOptimJL: BFGS, LBFGS
 # AD backends for fit!: ReverseDiff by default, ForwardDiff for the
-# environment layers (WavenumberIntegrationNN_2D)
+# environment layers (WavenumberIntegrationNN_2D, ParabolicEquationNN_2D)
 import ReverseDiff
 import ForwardDiff
-import SpecialFunctions: besselh   # Hankel function for WavenumberIntegrationNN_2D
+import SpecialFunctions: besselh   # Hankel function for the environment layers
 import Random
+# ParabolicEquationNN_2D defines a ChainRules rrule (a hand-written adjoint) for
+# its range march, so that the optional Zygote path gets a cheap gradient
+import ChainRulesCore
 import Lux
 import Lux: LuxCore, sigmoid
 
@@ -126,8 +129,8 @@ const _LOGIT_MARGIN = 1f-4
 
 logit(p) = log(p / (1 - p))
 
-# unconstrained parameter that sigmoid maps back to x in (lo, hi); used by
-# WavenumberIntegrationNN_2D to initialise its bounded parameters
+# unconstrained parameter that sigmoid maps back to x in (lo, hi); used by the
+# environment layers to initialise their bounded parameters
 _bounded_logit(x, lo, hi) = logit(clamp((x - lo) / (hi - lo), _LOGIT_MARGIN, 1 - _LOGIT_MARGIN))
 
 # one-input, one-hidden-layer ReLU sound-speed network (SSNN) evaluated at
@@ -151,7 +154,7 @@ function _check_frequency(l, k)
   nothing
 end
 
-## environment layers (WavenumberIntegrationNN_2D)
+## environment layers (WavenumberIntegrationNN_2D, ParabolicEquationNN_2D)
 
 # Layers that learn a water sound-speed profile and a fluid seabed. Their
 # forward passes update arrays in place, so fit! trains them with forward-mode AD.
@@ -162,8 +165,8 @@ _default_adtype(::_EnvironmentLayer) = AutoForwardDiff()
 """
     seabed_parameters(l, ps)
 
-Return the seabed learned by an environment layer such as
-[`WavenumberIntegrationNN_2D`](@ref) `l` with parameters `ps`, as
+Return the seabed learned by a [`WavenumberIntegrationNN_2D`](@ref) or
+[`ParabolicEquationNN_2D`](@ref) layer `l` with parameters `ps`, as
 `(c = …, ρ = …, α = …)`: sound speed (m/s), seabed/water density ratio and
 attenuation (dB/λ).
 """
