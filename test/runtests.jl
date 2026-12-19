@@ -113,3 +113,57 @@ x = acoustic_field(pm(params), AcousticSource(nothing, 250), AcousticReceiver(10
   @test angle(p_b / p_a) ≈ -kr1 atol=1e-3
 
 end
+
+###Environment Models
+
+# shared dataset: a small Pekeris waveguide, sampled at 50 random positions
+D_env, f_env, zs_env = 50.0, 100.0, -10.0
+env_env = UnderwaterEnvironment(bathymetry=D_env, soundspeed=1500.0,
+                                seabed=FluidBoundary(1800.0, 1650.0))
+tx_env = AcousticSource(0.0, zs_env, f_env)
+rxpos_env = rand(StableRNG(7), 2, 50) .* [100.0, 40.0] .+ [400.0, -45.0]
+rxs_env = [AcousticReceiver(rxpos_env[1,i], rxpos_env[2,i]) for i ∈ 1:size(rxpos_env,2)]
+xfield_env = ComplexF64.(acoustic_field(PekerisModeSolver(env_env), tx_env, rxs_env))
+
+# checks shared by the environment layers; zs are the depths of the SSP grid
+function test_environment_model(model, zs)
+  pm = DataDrivenPropagationModel(model; rng=StableRNG(42))
+
+  # learned sound speed and seabed respect their physical bounds
+  ssp = sound_speed_grid(model, pm.params)
+  c = [ssp(z) for z ∈ zs]
+  @test all(model.cmin .< c .< model.cmax)
+  sb = seabed_parameters(model, pm.params)
+  @test model.cb_lo < sb.c < model.cb_hi
+  @test model.ρ_lo < sb.ρ < model.ρ_hi
+  @test 0 < sb.α < model.att_hi
+
+  # forward pass returns a finite field, and the wrong frequency is a loud error
+  p = acoustic_field(pm, tx_env, rxs_env)
+  @test size(p) == size(rxs_env)
+  @test all(isfinite, p)
+  @test_throws ErrorException acoustic_field(pm, AcousticSource(0.0, zs_env, 2 * f_env), rxs_env[1])
+
+  # the field follows the exp(+iωt) convention: stepping 1 m further out, the
+  # amplitude-weighted phase change across receivers is close to -k
+  k = 2π * f_env / 1500
+  p_a = acoustic_field(pm, tx_env, rxs_env)
+  p_b = acoustic_field(pm, tx_env, [AcousticReceiver(location(rx).x + 1, location(rx).z) for rx ∈ rxs_env])
+  @test angle(sum(p_b .* conj.(p_a))) ≈ -k rtol=0.2
+
+  # the model trains through the package's own fit!, with its default AD
+  loss = ComplexAmplitudeMSE(pm, tx_env, rxs_env, xfield_env)
+  initial_loss = loss(pm.params, nothing)
+  DataDrivenAcoustics.fit!(pm, loss; optimizer=BFGS(), maxiters=3)
+  final_loss = loss(pm.params, nothing)
+  @test isfinite(final_loss)
+  @test final_loss < initial_loss
+end
+
+@testset "Wavenumber integration models" begin
+  model = WavenumberIntegrationNN_2D(D_env, f_env, zs_env; rmax=600.0)
+  @test_throws UndefKeywordError WavenumberIntegrationNN_2D(D_env, f_env, zs_env)
+  test_environment_model(model, .-model.zgrid)
+  @test size(wavenumber_kernel(model, DataDrivenPropagationModel(model).params)) ==
+        (length(model.zgrid), length(model.kr))
+end
