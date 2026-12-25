@@ -115,7 +115,7 @@ has the `(ps, _) -> …` form that `fit!` expects:
 
 ```julia
 model = ModalBasisNN_2D(D, FREQ; nmodes=NMODES, nhidden=NHIDDEN,
-                        cmin=CMIN, cmax=CMAX, cinit=CINIT, rref=RREF)
+                        cmin=CMIN, cmax=CMAX, cinit=CINIT, rref=RREF);
 
 c_anchor = Float32.(ref_ssp.(-SSP_ANCHOR_DEPTHS))
 l1(re, im) = sum(sqrt.(re .^ 2 .+ im .^ 2 .+ 1f-12))   # smoothed so the gradient exists at 0
