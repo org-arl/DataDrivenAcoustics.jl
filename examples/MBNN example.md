@@ -11,7 +11,7 @@ generates synthetic ground truth from a reference SSP: 1,224 amplitude
 measurements in a narrow 650–700 m range band (split 70/30 into training and
 validation), and a wider 550–800 m area of interest used only for evaluation.
 
-## 1. Load packages
+## Load packages
 
 ```julia
 using UnderwaterAcoustics
@@ -22,7 +22,7 @@ using Random, Statistics
 using Plots
 ```
 
-## 2. Settings
+## Settings
 
 The loss is the paper's eqn. 22 (field error plus L1 penalties on the modal
 coefficients), with two SSP terms added: an anchor term for five shallow SSP
@@ -47,7 +47,7 @@ since a narrower interval makes the inversion better conditioned.
 source frequency as a wavenumber. It is not a property of this water column,
 so it does not need to lie between `CMIN` and `CMAX`.
 
-## 3. Reference sound-speed profile
+## Reference sound-speed profile
 
 The reference SSP, digitized from the paper's published profile at 0.125 m
 intervals. The model never sees it, apart from the five anchor values at
@@ -86,7 +86,7 @@ z_grid = range(0.0, -D; length=length(c_ref))   # depths in m, negative below th
 ref_ssp = SampledField(c_ref; z=z_grid, interp=CubicSpline())
 ```
 
-## 4. Generate ground truth with Kraken
+## Generate ground truth with Kraken
 
 ```julia
 env = UnderwaterEnvironment(bathymetry=D, soundspeed=ref_ssp, seabed=SandyClay)
@@ -108,7 +108,7 @@ yscale = Float32(mean(amp[itrain]))
 y = Float32.(amp ./ yscale)
 ```
 
-## 5. Define the model and the loss
+## Define the model and the loss
 
 The loss is built for a given propagation model `pm` and receiver subset, and
 has the `(ps, _) -> …` form that `fit!` expects:
@@ -141,7 +141,7 @@ end
 like `max` and `maximum`, which a compiled ReverseDiff tape (the `fit!`
 default) would fix at their first evaluation.
 
-## 6. Train with random restarts
+## Train with random restarts
 
 Each restart trains from a different seeded initialization; the restart with
 the lowest validation field error is kept:
@@ -160,7 +160,7 @@ for restart ∈ 1:RESTARTS
 end
 ```
 
-## 7. Evaluate the learned sound-speed profile
+## Evaluate the learned sound-speed profile
 
 ```julia
 c_pred = sound_speed_grid(best.model, best.params).(z_grid)
@@ -175,7 +175,7 @@ scatter!(c_anchor, SSP_ANCHOR_DEPTHS; ms=4, label="Five shallow SSP measurements
 
 <img src="../docs/images/mbnn-ssp.png" width="600">
 
-## 8. Evaluate the field over the area of interest
+## Evaluate the field over the area of interest
 
 The model is compared against Kraken over 550–800 m, well outside the
 650–700 m training band (black lines):
