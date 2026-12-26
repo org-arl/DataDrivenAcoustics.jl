@@ -99,13 +99,9 @@ function LuxCore.initialparameters(rng::AbstractRNG, l::ModalBasisNN_2D)
                 for m in 1:l.nmodes]
   # Pekeris warm start overwrites as many modes as the solver finds; it returns
   # only propagating modes, so remaining slots keep the analytic guess
-  try
-    kr_pek = _pekeris_kr(l)
-    n = min(length(kr_pek), l.nmodes)
-    kr0[1:n] .= kr_pek[1:n]
-  catch err
-    @warn "PekerisModeSolver warm start failed; keeping analytic init" exception = err
-  end
+  kr_pek = _pekeris_kr(l)
+  n = min(length(kr_pek), l.nmodes)
+  kr0[1:n] .= kr_pek[1:n]
   t = clamp.((kr0 .- l.klo) ./ (l.khi - l.klo), _LOGIT_MARGIN, 1f0 - _LOGIT_MARGIN)
   u0 = clamp((l.cinit - l.cmin) / (l.cmax - l.cmin), _LOGIT_MARGIN, 1f0 - _LOGIT_MARGIN)
   (
