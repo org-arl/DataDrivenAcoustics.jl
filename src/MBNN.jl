@@ -12,32 +12,32 @@ const _KZ_FLOOR = 1f-6
 """
     ModalBasisNN_2D(D, f; rref, nmodes=30, nhidden=32, cmin=1400.0, cmax=1600.0,
                     cref=soundspeed(), cinit=cref, ngrid=201,
-                    seabed=FluidBoundary(2700.0, 5000.0))
+                    seabed=FluidBoundary(2700.0, 5000.0),
+                    kr_lo_fraction=0.02, kr_hi_fraction=0.999)
 
 A 2D modal-basis neural network layer for waveguide depth `D` (m) and source
 frequency `f` (Hz). Calling the layer with a 3×N input matrix of ranges (row 1),
 depths (row 2, negative below the surface) and wavenumbers (row 3) returns a
 2×N matrix of real and imaginary acoustic pressure.
 
-Fields:
-- `nmodes`: cap on the number of modes the model can use
-- `nhidden`: hidden width of the sound-speed network (SSNN)
-- `D`: total water depth (m)
+Keyword arguments:
 - `rref`: reference range (m) for the modal phase; required. Choose a range
   near the middle of the training receiver ranges. Any value describes the
   same set of fields, since the phase offset is absorbed into the complex
   mode amplitudes, but a central value keeps the gradients with respect to
   kᵣ well scaled
-- `dz`: depth grid spacing (m)
-- `ω`: angular source frequency, ω = 2πf (rad/s)
-- `cmin`, `cmax`: sound-speed bounds (m/s)
-- `cinit`: initial sound-speed guess (m/s)
-- `ζ`: normalized depth grid, ζ = z/D ∈ [0, 1]
-- `klo`, `khi`: horizontal wavenumber bounds (rad/m)
-- `cref`: reference sound speed used to interpret row 3; must match the
-  `soundspeed` given to `DataDrivenPropagationModel`
+- `nmodes`: number of modes in the model. Choose a value close to the number
+  of propagating modes, which is at most about `2D * f / c`. Extra modes all
+  start at the lowest allowed wavenumber
+- `nhidden`: hidden width of the sound-speed network
+- `cmin`, `cmax`: bounds on the learned sound speed (m/s)
+- `cinit`: initial sound speed (m/s)
+- `cref`: reference sound speed (m/s) used to read the frequency from row 3;
+  must match the `soundspeed` given to `DataDrivenPropagationModel`
+- `ngrid`: number of points in the depth grid
 - `seabed`: boundary used only for the Pekeris warm start of kᵣ; training moves
   the wavenumbers away from it, so an approximate value is usually sufficient
+- `kr_lo_fraction`, `kr_hi_fraction`: bounds on kᵣ, as fractions of `2πf / cmin`
 """
 struct ModalBasisNN_2D{B} <: LuxCore.AbstractLuxLayer
   nmodes::Int
