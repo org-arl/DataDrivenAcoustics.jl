@@ -54,11 +54,7 @@ function UnderwaterAcoustics.acoustic_field(pm::DataDrivenPropagationModel, tx::
   reshape(complex.(out[1,:], out[2,:]), size(rxs))
 end
 
-# AD backend that fit! uses for a model unless one is passed explicitly; layers
-# whose forward pass updates arrays in place override this
-_default_adtype(model) = AutoReverseDiff(compile=true)
-
-function fit!(pm::DataDrivenPropagationModel, loss, adtype=_default_adtype(pm.model); optimizer=Adam(1e-4), maxiters=100, minloss=0, show_progress=0)
+function fit!(pm::DataDrivenPropagationModel, loss, adtype=AutoReverseDiff(compile=true); optimizer=Adam(1e-4), maxiters=100, minloss=0, show_progress=0)
   ofun = OptimizationFunction(loss, adtype)
   oprob = OptimizationProblem(ofun, pm.params)
   cb = let show_progress = show_progress, minloss = minloss
