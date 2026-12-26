@@ -77,15 +77,25 @@ x = acoustic_field(pm(params), AcousticSource(nothing, 250), AcousticReceiver(10
   @test_throws ErrorException model(vcat(X[1:1,:], abs.(X[2:2,:]), X[3:3,:]), ps, st)  # z > 0
   @test_throws ErrorException model(vcat(X[1:2,:], 0.6f0 .* X[3:3,:]), ps, st)         # wrong frequency
 
-  # the model trains through the package's own fit!
-  pm = DataDrivenPropagationModel(model; rng=StableRNG(42))
+  # the model trains through the package's own fit!, starting from a seabed and
+  # sound speed close to the environment
+  model_fit = ModalBasisNN_2D(D, freq; nmodes=6, nhidden=12, rref=675.0, cinit=1500.0,
+                              seabed=FluidBoundary(1800.0, 1650.0))
+  pm = DataDrivenPropagationModel(model_fit; rng=StableRNG(42))
   loss = ComplexAmplitudeMSE(pm, tx, rxs, xfield; sparsity=1f-6)
   initial_loss = loss(pm.params, nothing)
-  DataDrivenAcoustics.fit!(pm, loss; optimizer=Adam(1f-3), maxiters=200)
+  DataDrivenAcoustics.fit!(pm, loss; optimizer=Adam(1f-3), maxiters=2000)
+  DataDrivenAcoustics.fit!(pm, loss; optimizer=BFGS(), maxiters=100)
   final_loss = loss(pm.params, nothing)
-  @test isfinite(initial_loss)
-  @test isfinite(final_loss)
-  @test final_loss < initial_loss
+  @test final_loss < initial_loss / 50
+
+  # the model also trains on transmission loss
+  xloss = Float32.(transmission_loss(pm1, tx, rxs))
+  pm_tl = DataDrivenPropagationModel(model_fit; rng=StableRNG(42))
+  loss_tl = TransmissionLossMSE(pm_tl, tx, rxs, xloss; sparsity=1f-6)
+  initial_loss_tl = loss_tl(pm_tl.params, nothing)
+  DataDrivenAcoustics.fit!(pm_tl, loss_tl; optimizer=Adam(1f-3), maxiters=500)
+  @test loss_tl(pm_tl.params, nothing) < initial_loss_tl / 5
 
   # amplitudes come through the standard API, and are non-negative and finite
   amp = abs.(acoustic_field(pm, tx, rxs))
