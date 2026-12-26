@@ -133,8 +133,9 @@ function _check_frequency(l, k)
   atol = 1f-3 * ktarget
   if !all(abs.(k .- ktarget) .<= atol)
     j = argmax(abs.(k .- ktarget))
-    error("$(nameof(typeof(l))) was built for $(l.ω / 2π) Hz " *
-          "but queried at $(k[j] * l.cref / 2π) Hz")
+    error("$(nameof(typeof(l))) was built for $(round(l.ω / 2π; digits=1)) Hz " *
+          "but queried at $(round(k[j] * l.cref / 2π; digits=1)) Hz; if the frequency " *
+          "is right, check that `cref` matches the `soundspeed` of the model")
   end
   nothing
 end
