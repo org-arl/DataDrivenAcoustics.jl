@@ -67,7 +67,7 @@ function ModalBasisNN_2D(D, f; rref, nmodes::Int=30, nhidden::Int=32, cmin=1400.
                          seabed=FluidBoundary(2700.0, 5000.0),
                          kr_lo_fraction=0.02, kr_hi_fraction=0.999)
   nmodes > 0 || error("nmodes must be positive")
-  nhidden > 0 || error("nhidden must be positive for unknown-SSP training")
+  nhidden > 0 || error("nhidden must be positive")
   # at least 3 points needed since interpolation uses neighboring depth points
   ngrid >= 3 || error("ngrid must be at least 3")
   D32, f32 = Float32(D), Float32(f)
