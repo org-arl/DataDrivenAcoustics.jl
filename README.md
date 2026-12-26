@@ -136,7 +136,6 @@ DataDrivenAcoustics.fit!(pm, loss;
   maxiters = 200,                   # minimize to a maximum of 200 iterations
   show_progress = 1)                # print progress every iteration
 ```
-For faster training, load `Zygote` and `ADTypes` and pass `AutoZygote()` as the third argument to `fit!`.
 
 Prediction and comparison work exactly as before:
 ```julia
