@@ -98,7 +98,7 @@ coefficients; models without them are not regularized.
 """
 function ComplexAmplitudeMSE(pm::DataDrivenPropagationModel, tx::AbstractAcousticSource, rxs::AbstractArray{<:AbstractAcousticReceiver}, data; sparsity=1f-6)
   let pm = pm, tx = tx, rxs = rxs, data = data, sparsity = sparsity
-    (ps, _) -> sum(abs2.(vec(acoustic_field(pm(ps), tx, rxs)) - data)) +
+    (ps, _) -> sum(abs2.(acoustic_field(pm(ps), tx, rxs) - data)) +
                sparsity * _sparsity_penalty(pm.model, ps)
   end
 end
