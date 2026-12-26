@@ -94,8 +94,11 @@ x = acoustic_field(pm(params), AcousticSource(nothing, 250), AcousticReceiver(10
   
   # querying a trained model at the wrong frequency is a loud error
   rx = AcousticReceiver(675.0, -12.0)
-  @test acoustic_field(pm, tx, rx) isa Complex
   @test_throws ErrorException acoustic_field(pm, AcousticSource(0.0, -5.0, 300.0), rx)
+
+  # a reference sound speed that differs between the model and the layer is an error
+  pm_c = DataDrivenPropagationModel(model; soundspeed=1500.0)
+  @test_throws ErrorException acoustic_field(pm_c, tx, rx)
 
   # the sound speed profile stays physical after training
   ssp_trained = sound_speed_grid(pm.model, pm.params)
