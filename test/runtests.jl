@@ -91,7 +91,6 @@ x = acoustic_field(pm(params), AcousticSource(nothing, 250), AcousticReceiver(10
   amp = abs.(acoustic_field(pm, tx, rxs))
   @test length(amp) == length(rxs)
   @test all(isfinite, amp)
-  @test all(amp .>= 0)
   
   # querying a trained model at the wrong frequency is a loud error
   rx = AcousticReceiver(675.0, -12.0)
