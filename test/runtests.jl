@@ -44,7 +44,7 @@ x = acoustic_field(pm(params), AcousticSource(nothing, 250), AcousticReceiver(10
   tx = AcousticSource(0.0, -5.0, freq)
   rxpos = rand(rng, 2, 200) .* [50.0, 22.0] .+ [650.0, -23.0]
   rxs = [AcousticReceiver(rxpos[1,i], rxpos[2,i]) for i ∈ 1:size(rxpos,2)]
-  xfield = ComplexF32.(acoustic_field(pm1, tx, rxs))   # complex, not abs.() — matches ComplexAmplitudeMSE
+  xfield = ComplexF32.(acoustic_field(pm1, tx, rxs))
 
   # model construction and parameter initialisation
   model = ModalBasisNN_2D(D, freq; nmodes=6, nhidden=12, rref=675.0)
