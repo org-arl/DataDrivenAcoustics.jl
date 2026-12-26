@@ -64,7 +64,7 @@ x = acoustic_field(pm(params), AcousticSource(nothing, 250), AcousticReceiver(10
 
   # the layer takes a 3-row [x; z; k] input, with z <= 0 below the surface
   krow = model.ω / model.cref
-  X = Float32.(vcat(rxpos[1,:]', -abs.(rxpos[2,:]'),
+  X = Float32.(vcat(rxpos[1,:]', rxpos[2,:]',
                     fill(krow, 1, size(rxpos, 2))))
 
   # forward pass returns finite real/imaginary pressure
