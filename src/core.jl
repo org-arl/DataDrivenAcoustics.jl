@@ -74,8 +74,9 @@ end
 Loss function for fitting a data-driven propagation model `pm` to observed
 transmission loss data `data` measured at receivers `rxs`. The frequency of
 operation is determined by the source `tx`. The `sparsity` parameter controls
-the L1 regularization strength on the ray amplitudes to promote sparsity in
-the solution.
+the L1 regularization strength on the ray or modal amplitudes of the model, to
+promote sparsity in the solution; models without such amplitudes are not
+regularized.
 """
 function TransmissionLossMSE(pm::DataDrivenPropagationModel, tx::AbstractAcousticSource, rxs::AbstractArray{<:AbstractAcousticReceiver}, data; sparsity=10f0)
   let tx = tx, rxs = rxs, data = data, sparsity = sparsity
@@ -103,8 +104,8 @@ function ComplexAmplitudeMSE(pm::DataDrivenPropagationModel, tx::AbstractAcousti
   end
 end
 
-# L1 regularization used by ComplexAmplitudeMSE; models without sparse
-# coefficients add nothing, and models that have them define their own method
+# L1 regularization for the loss functions; models without sparse coefficients
+# add nothing, and models that have them define their own method
 _sparsity_penalty(model, ps) = 0
 
 ## helpers shared by the physics-based layers

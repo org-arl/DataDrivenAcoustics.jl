@@ -58,7 +58,6 @@ end
 
 export ModalBasisNN_2D
 
-# L1 regularization on the modal amplitude coefficients, used by ComplexAmplitudeMSE
 _sparsity_penalty(::ModalBasisNN_2D, ps) =
   sum(abs, ps.A_re) + sum(abs, ps.A_im) + sum(abs, ps.B_re) + sum(abs, ps.B_im)
 
