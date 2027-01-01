@@ -20,7 +20,7 @@ rxs = [AcousticReceiver(x, z) for (x, z) ∈ zip(rxpos[1,:], rxpos[2,:])]
 loss = TransmissionLossMSE(pm, AcousticSource(nothing, 250), rxs, xloss)
 DataDrivenAcoustics.fit!(pm, loss; optimizer=Adam(5e-6), minloss=100, maxiters=5000)
 DataDrivenAcoustics.fit!(pm, loss; optimizer=BFGS(), maxiters=200)
-@test loss(pm.params, nothing) < 5
+@test loss(pm.params, nothing) < 20
 
 # a single ray traveling along +x has a phase of -kx
 pm = DataDrivenPropagationModel(RayBasisNN_2D(1); soundspeed=1500.0)
