@@ -7,8 +7,9 @@ import OptimizationOptimJL: BFGS, LBFGS
 import ReverseDiff
 import Random
 import Lux
+import Lux: LuxCore, sigmoid
 
-export DataDrivenPropagationModel, TransmissionLossMSE
+export DataDrivenPropagationModel, TransmissionLossMSE, ComplexAmplitudeMSE
 export Adam, BFGS, LBFGS
 public fit!
 
@@ -78,6 +79,63 @@ the solution.
 """
 function TransmissionLossMSE(pm::DataDrivenPropagationModel, tx::AbstractAcousticSource, rxs::AbstractArray{<:AbstractAcousticReceiver}, data; sparsity=10f0)
   let tx = tx, rxs = rxs, data = data, sparsity = sparsity
-    (ps, _) -> sum(abs2.(transmission_loss(pm(ps), tx, rxs) - data)) + sparsity * sum(abs, ps.A)
+    (ps, _) -> sum(abs2.(transmission_loss(pm(ps), tx, rxs) - data)) + sparsity * _sparsity_penalty(pm.model, ps)
   end
+end
+
+"""
+    ComplexAmplitudeMSE(pm, tx, rxs, data; sparsity=1f-6)
+
+Loss function for fitting a data-driven propagation model `pm` to observed
+complex field data `data` (magnitude and phase, e.g. from a full solver such as
+Kraken or Pekeris) measured at receivers `rxs`. Unlike
+[`TransmissionLossMSE`](@ref), which fits amplitude only, this loss fits the
+complex field directly, so it makes use of phase information when it is
+available. The frequency of operation is determined by the source `tx`. For
+models with modal amplitude coefficients (e.g. [`ModalBasisNN_2D`](@ref)), the
+`sparsity` parameter controls the L1 regularization strength on those
+coefficients; models without them are not regularized.
+"""
+function ComplexAmplitudeMSE(pm::DataDrivenPropagationModel, tx::AbstractAcousticSource, rxs::AbstractArray{<:AbstractAcousticReceiver}, data; sparsity=1f-6)
+  let pm = pm, tx = tx, rxs = rxs, data = data, sparsity = sparsity
+    (ps, _) -> sum(abs2.(acoustic_field(pm(ps), tx, rxs) - data)) +
+               sparsity * _sparsity_penalty(pm.model, ps)
+  end
+end
+
+# L1 regularization used by ComplexAmplitudeMSE; models without sparse
+# coefficients add nothing, and models that have them define their own method
+_sparsity_penalty(model, ps) = 0
+
+## helpers shared by the physics-based layers
+
+# Smallest range used when evaluating a field; avoids division by zero at r = 0.
+const _RANGE_FLOOR = 1f-3
+
+# Keeps sigmoid-bounded parameters away from the interval endpoints, where their
+# logit is infinite.
+const _LOGIT_MARGIN = 1f-4
+
+logit(p) = log(p / (1 - p))
+
+# one-input, one-hidden-layer ReLU sound-speed network (SSNN) evaluated at
+# normalised depths x ∈ [-1, 1], bounded to (cmin, cmax)
+function _ssnn_sound_speed(ssp, x, cmin, cmax)
+  h = max.(x .* reshape(ssp.W1, 1, :) .+ reshape(ssp.b1, 1, :), 0)
+  cmin .+ (cmax - cmin) .* sigmoid.(h * ssp.W2 .+ ssp.b2)
+end
+
+# row 3 carries k = ω/cref, built by acoustic_field from the source frequency;
+# each layer is tied to its construction-time frequency, so a mismatch is an
+# error rather than something the layer can adapt to
+function _check_frequency(l, k)
+  ktarget = l.ω / l.cref
+  atol = 1f-3 * ktarget
+  if !all(abs.(k .- ktarget) .<= atol)
+    j = argmax(abs.(k .- ktarget))
+    error("$(nameof(typeof(l))) was built for $(round(l.ω / 2π; digits=1)) Hz " *
+          "but queried at $(round(k[j] * l.cref / 2π; digits=1)) Hz; if the frequency " *
+          "is right, check that `cref` matches the `soundspeed` of the model")
+  end
+  nothing
 end

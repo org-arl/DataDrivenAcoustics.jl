@@ -38,3 +38,5 @@ function (l::RayBasisNN_2D)(inp::AbstractMatrix, ps, st::NamedTuple)
   y_im = sum(ps.A .* sin.(2f0 * π * ps.ϕ .- kr); dims=1)
   vcat(y_re, y_im), st
 end
+
+_sparsity_penalty(::RayBasisNN_2D, ps) = sum(abs, ps.A)
